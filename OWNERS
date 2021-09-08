@@ -1,0 +1,6 @@
+jklinker@google.com
+weiwa@google.com
+weiwu@google.com
+xlythe@google.com
+
+include platform/packages/modules/common:/MODULES_OWNERS  # see go/mainline-owners-policy
