@@ -28,13 +28,19 @@ android_test {
     libs: [
         "android.test.runner",
         "android.test.base",
+        "android.test.mock",
     ],
     compile_multilib: "both",
 
     static_libs: [
         "androidx.test.rules",
-        "truth-prebuilt",
+        "mockito-target",
         "framework-nearby-pre-jarjar",
+        "guava",
+        "libprotobuf-java-lite",
+        "platform-test-annotations",
+        "service-nearby",
+        "truth-prebuilt",
     ],
     test_suites: [
         "general-tests",
