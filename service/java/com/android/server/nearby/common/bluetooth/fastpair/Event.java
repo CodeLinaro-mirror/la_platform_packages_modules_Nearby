@@ -22,7 +22,7 @@ import android.os.Parcelable;
 
 import com.android.server.nearby.intdefs.NearbyEventIntDefs.EventCode;
 
-import com.google.auto.value.AutoValue;
+import java.util.Objects;
 
 import javax.annotation.Nullable;
 
@@ -30,36 +30,60 @@ import javax.annotation.Nullable;
  * Describes events that are happening during fast pairing. EventCode is required, everything else
  * is optional.
  */
-@AutoValue
-public abstract class Event implements Parcelable {
+public class Event implements Parcelable {
+
+    private final @EventCode int mEventCode;
+    private final long mTimestamp;
+    private final Short mProfile;
+    private final BluetoothDevice mBluetoothDevice;
+    private final Exception mException;
+
+    private Event(@EventCode int eventCode, long timestamp, @Nullable Short profile,
+            @Nullable BluetoothDevice bluetoothDevice, @Nullable Exception exception) {
+        mEventCode = eventCode;
+        mTimestamp = timestamp;
+        mProfile = profile;
+        mBluetoothDevice = bluetoothDevice;
+        mException = exception;
+    }
 
     /**
      * Returns event code.
      */
-    public abstract @EventCode int getEventCode();
+    public @EventCode int getEventCode() {
+        return mEventCode;
+    }
 
     /**
      * Returns timestamp.
      */
-    public abstract long getTimestamp();
+    public long getTimestamp() {
+        return mTimestamp;
+    }
 
     /**
      * Returns profile.
      */
     @Nullable
-    public abstract Short getProfile();
+    public Short getProfile() {
+        return mProfile;
+    }
 
     /**
      * Returns Bluetooth device.
      */
     @Nullable
-    public abstract BluetoothDevice getBluetoothDevice();
+    public BluetoothDevice getBluetoothDevice() {
+        return mBluetoothDevice;
+    }
 
     /**
      * Returns exception.
      */
     @Nullable
-    public abstract Exception getException();
+    public Exception getException() {
+        return mException;
+    }
 
     /**
      * Returns whether profile is not null.
@@ -79,7 +103,7 @@ public abstract class Event implements Parcelable {
      * Returns a builder.
      */
     public static Builder builder() {
-        return new AutoValue_Event.Builder();
+        return new Event.Builder();
     }
 
     /**
@@ -89,41 +113,100 @@ public abstract class Event implements Parcelable {
         return getException() != null;
     }
 
+    @Override
+    public String toString() {
+        return "Event{"
+                + "eventCode=" + mEventCode + ", "
+                + "timestamp=" + mTimestamp + ", "
+                + "profile=" + mProfile + ", "
+                + "bluetoothDevice=" + mBluetoothDevice + ", "
+                + "exception=" + mException
+                + "}";
+    }
+
+    @Override
+    public boolean equals(@Nullable Object o) {
+        if (o == this) {
+            return true;
+        }
+        if (o instanceof Event) {
+            Event that = (Event) o;
+            return this.mEventCode == that.getEventCode()
+                    && this.mTimestamp == that.getTimestamp()
+                    && (this.mProfile == null
+                        ? that.getProfile() == null : this.mProfile.equals(that.getProfile()))
+                    && (this.mBluetoothDevice == null
+                        ? that.getBluetoothDevice() == null :
+                            this.mBluetoothDevice.equals(that.getBluetoothDevice()))
+                    && (this.mException == null
+                        ?  that.getException() == null :
+                            this.mException.equals(that.getException()));
+        }
+        return false;
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(mEventCode, mTimestamp, mProfile, mBluetoothDevice, mException);
+    }
+
+
     /**
      * Builder
      */
-    @AutoValue.Builder
-    public abstract static class Builder {
+    public static class Builder {
+        private @EventCode int mEventCode;
+        private long mTimestamp;
+        private Short mProfile;
+        private BluetoothDevice mBluetoothDevice;
+        private Exception mException;
 
         /**
          * Set event code.
          */
-        public abstract Builder setEventCode(@EventCode int eventCode);
+        public Builder setEventCode(@EventCode int eventCode) {
+            this.mEventCode = eventCode;
+            return this;
+        }
 
         /**
          * Set timestamp.
          */
-        public abstract Builder setTimestamp(long startTimestamp);
+        public Builder setTimestamp(long timestamp) {
+            this.mTimestamp = timestamp;
+            return this;
+        }
 
         /**
          * Set profile.
          */
-        public abstract Builder setProfile(@Nullable Short profile);
+        public Builder setProfile(@Nullable Short profile) {
+            this.mProfile = profile;
+            return this;
+        }
 
         /**
          * Set Bluetooth device.
          */
-        public abstract Builder setBluetoothDevice(@Nullable BluetoothDevice device);
+        public Builder setBluetoothDevice(@Nullable BluetoothDevice device) {
+            this.mBluetoothDevice = device;
+            return this;
+        }
 
         /**
          * Set exception.
          */
-        public abstract Builder setException(@Nullable Exception exception);
+        public Builder setException(@Nullable Exception exception) {
+            this.mException = exception;
+            return this;
+        }
 
         /**
          * Builds event.
          */
-        public abstract Event build();
+        public Event build() {
+            return new Event(mEventCode, mTimestamp, mProfile, mBluetoothDevice, mException);
+        }
     }
 
     @Override
