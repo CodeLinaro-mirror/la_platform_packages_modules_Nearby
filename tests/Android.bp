@@ -34,10 +34,12 @@ android_test {
 
     static_libs: [
         "androidx.test.rules",
-        "mockito-target",
         "framework-nearby-pre-jarjar",
         "guava",
+        "robolectric_android-all-stub",
+        "Robolectric_all-target",
         "libprotobuf-java-lite",
+        "mockito-target",
         "platform-test-annotations",
         "service-nearby",
         "truth-prebuilt",

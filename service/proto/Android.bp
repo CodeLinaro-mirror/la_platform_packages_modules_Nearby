@@ -14,16 +14,19 @@
 package {
     default_applicable_licenses: ["Android-Apache-2.0"],
 }
-// TODO(b/201673262): Check proto imported correctly.
+
 java_library {
     name: "fast-pair-lite-protos",
     proto: {
         type: "lite",
+        canonical_path_from_root: false,
     },
     sdk_version: "system_current",
     min_sdk_version: "30",
-    srcs: ["src/fast_pair_enums.proto", "src/nearby_event_codes.proto"],
+    srcs: ["src/*/*.proto"],
     apex_available: [
         "com.android.nearby",
     ],
 }
+
+
