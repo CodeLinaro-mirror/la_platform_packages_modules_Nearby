@@ -14,14 +14,13 @@
  * limitations under the License.
  */
 
-package java.com.android.server.nearby.injector;
+package com.android.server.nearby.injector;
 
 import android.bluetooth.BluetoothAdapter;
 
 /**
  *  Nearby dependency injector. To be used for accessing various Nearby class instances and as a
  *  handle for mock injection.
- *
  */
 public interface Injector {
 
