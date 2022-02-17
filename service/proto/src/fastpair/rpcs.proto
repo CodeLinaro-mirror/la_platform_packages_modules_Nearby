@@ -245,7 +245,7 @@ message ObservedDeviceStrings {
   string initial_notification_description_no_account = 3;
 
   // The notification description for once we have finished pairing and the
-  // companion app has been opened. For Bisto devices, this string will point
+  // companion app has been opened. For google assistant devices, this string will point
   // users to setting up the assistant.
   string open_companion_app_description = 4;
 
@@ -313,3 +313,17 @@ message ObservedDeviceStrings {
   string fast_pair_tv_connect_device_no_account_description = 24;
 }
 
+// The buffer size range of a Fast Pair devices support dynamic buffer size.
+message BufferSizeRange {
+  // The max buffer size in ms.
+  int32 max_size = 1;
+
+  // The min buffer size in ms.
+  int32 min_size = 2;
+
+  // The default buffer size in ms.
+  int32 default_size = 3;
+
+  // The codec of this buffer size range.
+  int32 codec = 4;
+}

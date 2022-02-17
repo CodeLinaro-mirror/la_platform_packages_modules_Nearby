@@ -17,11 +17,15 @@
 package com.android.server.nearby.fastpair.cache;
 
 import android.bluetooth.le.ScanResult;
+import android.content.ContentValues;
 import android.content.Context;
+import android.database.Cursor;
+import android.database.sqlite.SQLiteDatabase;
 import android.util.Log;
 
-
 import com.android.server.nearby.common.eventloop.Annotations;
+
+import com.google.protobuf.InvalidProtocolBufferException;
 
 import service.proto.Cache;
 import service.proto.Rpcs;
@@ -31,18 +35,25 @@ import service.proto.Rpcs;
  * Save FastPair device info to database to avoid multiple requesting.
  */
 public class FastPairCacheManager {
-
-    private static final String FAST_PAIR_SERVER_CACHE = "FAST_PAIR_SERVER_CACHE";
+    private final Context mContext;
+    private final DiscoveryItemDbHelper mDiscoveryItemDbHelper;
 
     public FastPairCacheManager(Context context) {
+        mContext = context;
+        mDiscoveryItemDbHelper = new DiscoveryItemDbHelper(context);
+    }
 
+    /**
+     * Clean up function to release db
+     */
+    public void cleanUp() {
+        mDiscoveryItemDbHelper.close();
     }
 
     /**
      * Saves the response to the db
      */
     private void saveDevice() {
-
     }
 
     Cache.ServerResponseDbItem getDeviceFromScanResult(ScanResult scanResult) {
@@ -59,16 +70,73 @@ public class FastPairCacheManager {
         return true;
     }
 
+    /**
+     * Save discovery item into database.
+     */
+    public boolean saveDiscoveryItem(DiscoveryItem item) {
+        SQLiteDatabase db = mDiscoveryItemDbHelper.getWritableDatabase();
+        ContentValues values = new ContentValues();
+        values.put(DiscoveryItemContract.DiscoveryItemEntry.COLUMN_MODEL_ID, item.getTriggerId());
+        values.put(DiscoveryItemContract.DiscoveryItemEntry.COLUMN_SCAN_BYTE,
+                item.getCopyOfStoredItem().toByteArray());
+        db.insert(DiscoveryItemContract.DiscoveryItemEntry.TABLE_NAME, null, values);
+        return true;
+    }
+
+
     @Annotations.EventThread
     private Rpcs.GetObservedDeviceResponse getObservedDeviceInfo(ScanResult scanResult) {
         return Rpcs.GetObservedDeviceResponse.getDefaultInstance();
     }
 
     /**
-     * Test function to verify FastPairCacheManager setup.
+     * Get discovery item from item id.
      */
-    public void printLog() {
-        Log.d("FastPairCacheManager", "print log");
+    public DiscoveryItem getDiscoveryItem(String itemId) {
+        return new DiscoveryItem(mContext, getStoredDiscoveryItem(itemId));
+    }
+
+    /**
+     * Get discovery item from item id.
+     */
+    public Cache.StoredDiscoveryItem getStoredDiscoveryItem(String itemId) {
+
+        SQLiteDatabase db = mDiscoveryItemDbHelper.getReadableDatabase();
+        String[] projection = {
+                DiscoveryItemContract.DiscoveryItemEntry.COLUMN_MODEL_ID,
+                DiscoveryItemContract.DiscoveryItemEntry.COLUMN_SCAN_BYTE
+        };
+        String selection = DiscoveryItemContract.DiscoveryItemEntry.COLUMN_MODEL_ID + " =? ";
+        String[] selectionArgs = {itemId};
+        Cursor cursor = db.query(
+                DiscoveryItemContract.DiscoveryItemEntry.TABLE_NAME,
+                projection,
+                selection,
+                selectionArgs,
+                null,
+                null,
+                null
+        );
+
+        if (cursor.moveToNext()) {
+            byte[] res = cursor.getBlob(cursor.getColumnIndexOrThrow(
+                    DiscoveryItemContract.DiscoveryItemEntry.COLUMN_SCAN_BYTE));
+            try {
+                Cache.StoredDiscoveryItem item = Cache.StoredDiscoveryItem.parseFrom(res);
+                return item;
+            } catch (InvalidProtocolBufferException e) {
+                Log.e("FastPairCacheManager", "storediscovery has error");
+            }
+        }
+        cursor.close();
+        return Cache.StoredDiscoveryItem.getDefaultInstance();
+    }
+
+    /**
+     * Get scan result from local database use model id
+     */
+    public Cache.StoredScanResult getStoredScanResult(String modelId) {
+        return Cache.StoredScanResult.getDefaultInstance();
     }
 
 }
