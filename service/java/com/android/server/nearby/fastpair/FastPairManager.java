@@ -29,6 +29,7 @@ import android.nearby.FastPairDevice;
 import android.nearby.NearbyDevice;
 import android.nearby.NearbyManager;
 import android.nearby.ScanCallback;
+import android.nearby.ScanRequest;
 import android.util.Log;
 
 import androidx.annotation.NonNull;
@@ -48,12 +49,10 @@ import com.android.server.nearby.common.locator.LocatorContextWrapper;
 import com.android.server.nearby.fastpair.cache.DiscoveryItem;
 import com.android.server.nearby.fastpair.cache.FastPairCacheManager;
 import com.android.server.nearby.fastpair.footprint.FootprintsDeviceManager;
-import com.android.server.nearby.fastpair.halfsheet.FastPairHalfSheetManager;
 import com.android.server.nearby.fastpair.pairinghandler.PairingProgressHandlerBase;
 import com.android.server.nearby.util.FastPairDecoder;
+import com.android.server.nearby.util.ForegroundThread;
 import com.android.server.nearby.util.Hex;
-
-import com.google.protobuf.ByteString;
 
 import java.security.GeneralSecurityException;
 import java.util.concurrent.ExecutionException;
@@ -64,7 +63,6 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
-import service.proto.Cache;
 import service.proto.Rpcs;
 
 /**
@@ -78,16 +76,13 @@ public class FastPairManager {
     /** A notification ID which should be dismissed */
     public static final String EXTRA_NOTIFICATION_ID = ACTION_PREFIX + "EXTRA_NOTIFICATION_ID";
     public static final String ACTION_RESOURCES_APK = "android.nearby.SHOW_HALFSHEET";
-    // Temp action deleted when the scanner is ready
-    public static final String ACTION_START_PAIRING = "NEARBY_START_PAIRING";
-    public static final String EXTRA_MODEL_ID = "MODELID";
-    public static final String EXTRA_ADDRESS = "ADDRESS";
 
     private static Executor sFastPairExecutor;
 
     final LocatorContextWrapper mLocatorContextWrapper;
     final IntentFilter mIntentFilter;
     final Locator mLocator;
+    private boolean mAllowScan = false;
     private final BroadcastReceiver mScreenBroadcastReceiver = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
@@ -99,24 +94,17 @@ public class FastPairManager {
                 Log.d("FastPairService", " the nearby manager is " + nearbyManager);
 
                 if (nearbyManager != null) {
-                    // Uncomment this if you want to get mainline half sheet
-//                    nearbyManager.startScan(
-//                            new ScanRequest.Builder()
-//                                    .setScanType(ScanRequest.SCAN_TYPE_FAST_PAIR).build(),
-//                            ForegroundThread.getExecutor(),
-//                            mScanCallback);
+                    if (mAllowScan) {
+                        nearbyManager.startScan(
+                                new ScanRequest.Builder()
+                                        .setScanType(ScanRequest.SCAN_TYPE_FAST_PAIR).build(),
+                                ForegroundThread.getExecutor(),
+                                mScanCallback);
+                    }
                 } else {
                     Log.d("FastPairService", " the nearby manager is null");
                 }
 
-            } else if (intent.getAction().equals(ACTION_START_PAIRING)) {
-                byte[] model = intent.getByteArrayExtra(EXTRA_MODEL_ID);
-                String address = intent.getStringExtra(EXTRA_ADDRESS);
-                Log.d("FastPairService", "start pair " + address);
-                Locator.get(mLocatorContextWrapper, FastPairHalfSheetManager.class).showHalfSheet(
-                        Cache.ScanFastPairStoreItem.newBuilder().setAddress(address)
-                                .setAntiSpoofingPublicKey(ByteString.EMPTY)
-                                .build());
             } else {
                 Log.d("FastPairService", " screen off");
             }
@@ -162,7 +150,6 @@ public class FastPairManager {
     public void initiate() {
         mIntentFilter.addAction(Intent.ACTION_SCREEN_ON);
         mIntentFilter.addAction(Intent.ACTION_SCREEN_OFF);
-        mIntentFilter.addAction(ACTION_START_PAIRING);
 
         mLocatorContextWrapper.getContext()
                 .registerReceiver(mScreenBroadcastReceiver, mIntentFilter);
@@ -273,6 +260,13 @@ public class FastPairManager {
                         connection.pair(
                                 accountKey != null ? accountKey
                                         : item.getAuthenticationPublicKeySecp256R1());
+                if (accountKey == null) {
+                    // Account key is null so it is initial pairing
+                    if (sharedSecret != null) {
+                        Locator.get(context, FastPairController.class).addDeviceToFootprint(
+                                connection.getPublicAddress(), sharedSecret.getKey(), item);
+                    }
+                }
 
                 byte[] key = pairingProgressHandlerBase.getKeyForLocalCache(accountKey,
                         connection, sharedSecret);
@@ -282,6 +276,7 @@ public class FastPairManager {
                     // CacheManager to save the content here
                 }
             } else {
+                // Fast Pair one
                 connection.pair();
             }
             pairingProgressHandlerBase.onPairingSuccess(connection.getPublicAddress());
@@ -322,6 +317,14 @@ public class FastPairManager {
                 isUnlockedReceiver.await(WAIT_FOR_UNLOCK_MILLIS, TimeUnit.MILLISECONDS);
             }
         }
+    }
+
+    /**
+     * Processed task in a background thread
+     */
+    @Annotations.EventThread
+    public static void processBackgroundTask(Runnable runnable) {
+        getExecutor().execute(runnable);
     }
 
     /**
