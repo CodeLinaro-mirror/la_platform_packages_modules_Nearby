@@ -1,6 +1,8 @@
-chunzhang@google.com
-weiwa@google.com
-weiwu@google.com
-xlythe@google.com
+# Temporary block during code migration
+# chunzhang@google.com
+# weiwa@google.com
+# weiwu@google.com
+# xlythe@google.com
+reminv@google.com
 
 include platform/packages/modules/common:/MODULES_OWNERS  # see go/mainline-owners-policy
