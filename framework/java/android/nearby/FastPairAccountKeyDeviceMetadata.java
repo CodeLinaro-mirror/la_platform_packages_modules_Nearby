@@ -36,25 +36,37 @@ public class FastPairAccountKeyDeviceMetadata {
     }
 
     /**
-     * Get Account Key, which uniquely identifies a Fast Pair device associated with an account.
+     * Get Device Account Key, which uniquely identifies a Fast Pair device associated with an
+     * account. AccountKey is 16 bytes: first byte is 0x04. Other 15 bytes are randomly generated.
+     *
+     * @return 16-byte Account Key.
+     * @hide
      */
+    @SystemApi
     @Nullable
-    public byte[] getAccountKey() {
-        return mMetadataParcel.accountKey;
+    public byte[] getDeviceAccountKey() {
+        return mMetadataParcel.deviceAccountKey;
     }
 
     /**
-     * Get a hash value of account key and public bluetooth address without revealing the public
-     * bluetooth address.
+     * Get a hash value of device's account key and public bluetooth address without revealing the
+     * public bluetooth address. Sha256 hash value is 32 bytes.
+     *
+     * @return 32-byte Sha256 hash value.
+     * @hide
      */
+    @SystemApi
     @Nullable
-    public byte[] getSha256AccountKeyPublicAddress() {
-        return mMetadataParcel.sha256AccountKeyPublicAddress;
+    public byte[] getSha256DeviceAccountKeyPublicAddress() {
+        return mMetadataParcel.sha256DeviceAccountKeyPublicAddress;
     }
 
     /**
      * Get metadata of a Fast Pair device type.
+     *
+     * @hide
      */
+    @SystemApi
     @Nullable
     public FastPairDeviceMetadata getFastPairDeviceMetadata() {
         if (mMetadataParcel.metadata == null) {
@@ -65,7 +77,10 @@ public class FastPairAccountKeyDeviceMetadata {
 
     /**
      * Get Fast Pair discovery item, which is tied to both the device type and the account.
+     *
+     * @hide
      */
+    @SystemApi
     @Nullable
     public FastPairDiscoveryItem getFastPairDiscoveryItem() {
         if (mMetadataParcel.discoveryItem == null) {
@@ -76,18 +91,24 @@ public class FastPairAccountKeyDeviceMetadata {
 
     /**
      * Builder used to create FastPairAccountKeyDeviceMetadata.
+     *
+     * @hide
      */
+    @SystemApi
     public static final class Builder {
 
         private final FastPairAccountKeyDeviceMetadataParcel mBuilderParcel;
 
         /**
          * Default constructor of Builder.
+         *
+         * @hide
          */
+        @SystemApi
         public Builder() {
             mBuilderParcel = new FastPairAccountKeyDeviceMetadataParcel();
-            mBuilderParcel.accountKey = null;
-            mBuilderParcel.sha256AccountKeyPublicAddress = null;
+            mBuilderParcel.deviceAccountKey = null;
+            mBuilderParcel.sha256DeviceAccountKeyPublicAddress = null;
             mBuilderParcel.metadata = null;
             mBuilderParcel.discoveryItem = null;
         }
@@ -95,25 +116,32 @@ public class FastPairAccountKeyDeviceMetadata {
         /**
          * Set Account Key.
          *
-         * @param accountKey Fast Pair device account key.
+         * @param deviceAccountKey Fast Pair device account key, which is 16 bytes: first byte is
+         *                         0x04. Next 15 bytes are randomly generated.
          * @return The builder, to facilitate chaining {@code builder.setXXX(..).setXXX(..)}.
+         * @hide
          */
+        @SystemApi
         @NonNull
-        public Builder setAccountKey(@Nullable byte[] accountKey) {
-            mBuilderParcel.accountKey = accountKey;
+        public Builder setDeviceAccountKey(@Nullable byte[] deviceAccountKey) {
+            mBuilderParcel.deviceAccountKey = deviceAccountKey;
             return this;
         }
 
         /**
-         * Set sha256 account key and  public address.
+         * Set sha256 hash value of account key and public bluetooth address.
          *
-         * @param sha256AccountKeyPublicAddress Hash value of account key and public address.
+         * @param sha256DeviceAccountKeyPublicAddress 32-byte sha256 hash value of account key and
+         *                                            public bluetooth address.
          * @return The builder, to facilitate chaining {@code builder.setXXX(..).setXXX(..)}.
+         * @hide
          */
+        @SystemApi
         @NonNull
-        public Builder setSha256AccountKeyPublicAddress(
-                @Nullable byte[] sha256AccountKeyPublicAddress) {
-            mBuilderParcel.sha256AccountKeyPublicAddress = sha256AccountKeyPublicAddress;
+        public Builder setSha256DeviceAccountKeyPublicAddress(
+                @Nullable byte[] sha256DeviceAccountKeyPublicAddress) {
+            mBuilderParcel.sha256DeviceAccountKeyPublicAddress =
+                    sha256DeviceAccountKeyPublicAddress;
             return this;
         }
 
@@ -123,10 +151,16 @@ public class FastPairAccountKeyDeviceMetadata {
          *
          * @param metadata Fast Pair metadata.
          * @return The builder, to facilitate chaining {@code builder.setXXX(..).setXXX(..)}.
+         * @hide
          */
+        @SystemApi
         @NonNull
         public Builder setFastPairDeviceMetadata(@Nullable FastPairDeviceMetadata metadata) {
-            mBuilderParcel.metadata = metadata.mMetadataParcel;
+            if (metadata == null) {
+                mBuilderParcel.metadata = null;
+            } else {
+                mBuilderParcel.metadata = metadata.mMetadataParcel;
+            }
             return this;
         }
 
@@ -135,16 +169,25 @@ public class FastPairAccountKeyDeviceMetadata {
          *
          * @param discoveryItem Fast Pair discovery item.
          * @return The builder, to facilitate chaining {@code builder.setXXX(..).setXXX(..)}.
+         * @hide
          */
+        @SystemApi
         @NonNull
         public Builder setFastPairDiscoveryItem(@Nullable FastPairDiscoveryItem discoveryItem) {
-            mBuilderParcel.discoveryItem = discoveryItem.mMetadataParcel;
+            if (discoveryItem == null) {
+                mBuilderParcel.discoveryItem = null;
+            } else {
+                mBuilderParcel.discoveryItem = discoveryItem.mMetadataParcel;
+            }
             return this;
         }
 
         /**
          * Build {@link FastPairAccountKeyDeviceMetadata} with the currently set configuration.
+         *
+         * @hide
          */
+        @SystemApi
         @NonNull
         public FastPairAccountKeyDeviceMetadata build() {
             return new FastPairAccountKeyDeviceMetadata(mBuilderParcel);
