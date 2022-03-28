@@ -19,7 +19,7 @@ package com.android.server.nearby.provider;
 import android.accounts.Account;
 import android.annotation.Nullable;
 import android.nearby.aidl.FastPairAccountKeyDeviceMetadataParcel;
-import android.nearby.aidl.FastPairAntispoofkeyDeviceMetadataParcel;
+import android.nearby.aidl.FastPairAntispoofKeyDeviceMetadataParcel;
 import android.nearby.aidl.FastPairDeviceMetadataParcel;
 import android.nearby.aidl.FastPairDiscoveryItemParcel;
 import android.nearby.aidl.FastPairEligibleAccountParcel;
@@ -55,12 +55,13 @@ class Utils {
             }
             Data.FastPairDeviceWithAccountKey.Builder fpDeviceBuilder =
                     Data.FastPairDeviceWithAccountKey.newBuilder();
-            if (metadataParcel.accountKey != null) {
-                fpDeviceBuilder.setAccountKey(ByteString.copyFrom(metadataParcel.accountKey));
+            if (metadataParcel.deviceAccountKey != null) {
+                fpDeviceBuilder.setAccountKey(
+                        ByteString.copyFrom(metadataParcel.deviceAccountKey));
             }
-            if (metadataParcel.sha256AccountKeyPublicAddress != null) {
+            if (metadataParcel.sha256DeviceAccountKeyPublicAddress != null) {
                 fpDeviceBuilder.setSha256AccountKeyPublicAddress(
-                        ByteString.copyFrom(metadataParcel.sha256AccountKeyPublicAddress));
+                        ByteString.copyFrom(metadataParcel.sha256DeviceAccountKeyPublicAddress));
             }
 
             Cache.StoredDiscoveryItem.Builder storedDiscoveryItemBuilder =
@@ -298,12 +299,12 @@ class Utils {
     }
 
     private static @Nullable Rpcs.Device convertToDevice(
-            FastPairAntispoofkeyDeviceMetadataParcel metadata) {
+            FastPairAntispoofKeyDeviceMetadataParcel metadata) {
 
         Rpcs.Device.Builder deviceBuilder = Rpcs.Device.newBuilder();
-        if (metadata.antiSpoofPublicKey != null) {
+        if (metadata.antispoofPublicKey != null) {
             deviceBuilder.setAntiSpoofingKeyPair(Rpcs.AntiSpoofingKeyPair.newBuilder()
-                    .setPublicKey(ByteString.copyFrom(metadata.antiSpoofPublicKey))
+                    .setPublicKey(ByteString.copyFrom(metadata.antispoofPublicKey))
                     .build());
         }
         if (metadata.deviceMetadata != null) {
@@ -341,7 +342,7 @@ class Utils {
     }
 
     private static @Nullable ByteString convertToImage(
-            FastPairAntispoofkeyDeviceMetadataParcel metadata) {
+            FastPairAntispoofKeyDeviceMetadataParcel metadata) {
         if (metadata.deviceMetadata == null || metadata.deviceMetadata.image == null) {
             return null;
         }
@@ -350,7 +351,7 @@ class Utils {
     }
 
     private static @Nullable Rpcs.ObservedDeviceStrings
-            convertToObservedDeviceStrings(FastPairAntispoofkeyDeviceMetadataParcel metadata) {
+            convertToObservedDeviceStrings(FastPairAntispoofKeyDeviceMetadataParcel metadata) {
         if (metadata.deviceMetadata == null) {
             return null;
         }
@@ -455,7 +456,7 @@ class Utils {
 
     static @Nullable Rpcs.GetObservedDeviceResponse
             convertToGetObservedDeviceResponse(
-                    @Nullable FastPairAntispoofkeyDeviceMetadataParcel metadata) {
+                    @Nullable FastPairAntispoofKeyDeviceMetadataParcel metadata) {
         if (metadata == null) {
             return null;
         }
@@ -489,10 +490,11 @@ class Utils {
         FastPairAccountKeyDeviceMetadataParcel accountKeyDeviceMetadataParcel =
                 new FastPairAccountKeyDeviceMetadataParcel();
         if (uploadInfo.getAccountKey() != null) {
-            accountKeyDeviceMetadataParcel.accountKey = uploadInfo.getAccountKey().toByteArray();
+            accountKeyDeviceMetadataParcel.deviceAccountKey =
+                    uploadInfo.getAccountKey().toByteArray();
         }
         if (uploadInfo.getSha256AccountKeyPublicAddress() != null) {
-            accountKeyDeviceMetadataParcel.sha256AccountKeyPublicAddress =
+            accountKeyDeviceMetadataParcel.sha256DeviceAccountKeyPublicAddress =
                     uploadInfo.getSha256AccountKeyPublicAddress().toByteArray();
         }
         if (uploadInfo.getStoredDiscoveryItem() != null) {

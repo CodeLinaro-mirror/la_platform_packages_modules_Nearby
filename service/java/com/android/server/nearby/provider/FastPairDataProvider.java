@@ -19,10 +19,10 @@ package com.android.server.nearby.provider;
 import android.accounts.Account;
 import android.annotation.Nullable;
 import android.content.Context;
-import android.nearby.FastPairDataProviderBase;
+import android.nearby.FastPairDataProviderService;
 import android.nearby.aidl.ByteArrayParcel;
 import android.nearby.aidl.FastPairAccountDevicesMetadataRequestParcel;
-import android.nearby.aidl.FastPairAntispoofkeyDeviceMetadataRequestParcel;
+import android.nearby.aidl.FastPairAntispoofKeyDeviceMetadataRequestParcel;
 import android.nearby.aidl.FastPairEligibleAccountsRequestParcel;
 import android.nearby.aidl.FastPairManageAccountDeviceRequestParcel;
 import android.nearby.aidl.FastPairManageAccountRequestParcel;
@@ -72,7 +72,7 @@ public class FastPairDataProvider {
 
     private FastPairDataProvider(Context context) {
         mProxyFastPairDataProvider = ProxyFastPairDataProvider.create(
-                context, FastPairDataProviderBase.ACTION_FAST_PAIR_DATA_PROVIDER);
+                context, FastPairDataProviderService.ACTION_FAST_PAIR_DATA_PROVIDER);
         if (mProxyFastPairDataProvider == null) {
             Log.d("FastPairService", "fail to initiate the fast pair proxy provider");
         } else {
@@ -81,20 +81,20 @@ public class FastPairDataProvider {
     }
 
     /**
-     * Loads FastPairAntispoofkeyDeviceMetadata.
+     * Loads FastPairAntispoofKeyDeviceMetadata.
      *
      * @throws IllegalStateException If ProxyFastPairDataProvider is not available.
      */
     @WorkerThread
     @Nullable
-    public Rpcs.GetObservedDeviceResponse loadFastPairAntispoofkeyDeviceMetadata(byte[] modelId) {
+    public Rpcs.GetObservedDeviceResponse loadFastPairAntispoofKeyDeviceMetadata(byte[] modelId) {
         if (mProxyFastPairDataProvider != null) {
-            FastPairAntispoofkeyDeviceMetadataRequestParcel requestParcel =
-                    new FastPairAntispoofkeyDeviceMetadataRequestParcel();
+            FastPairAntispoofKeyDeviceMetadataRequestParcel requestParcel =
+                    new FastPairAntispoofKeyDeviceMetadataRequestParcel();
             requestParcel.modelId = modelId;
             return Utils.convertToGetObservedDeviceResponse(
                     mProxyFastPairDataProvider
-                            .loadFastPairAntispoofkeyDeviceMetadata(requestParcel));
+                            .loadFastPairAntispoofKeyDeviceMetadata(requestParcel));
         }
         throw new IllegalStateException("No ProxyFastPairDataProvider yet constructed");
     }
@@ -109,7 +109,7 @@ public class FastPairDataProvider {
             FastPairManageAccountRequestParcel requestParcel =
                     new FastPairManageAccountRequestParcel();
             requestParcel.account = account;
-            requestParcel.requestType = FastPairDataProviderBase.MANAGE_REQUEST_ADD;
+            requestParcel.requestType = FastPairDataProviderService.MANAGE_REQUEST_ADD;
             mProxyFastPairDataProvider.manageFastPairAccount(requestParcel);
             return;
         }
@@ -126,7 +126,7 @@ public class FastPairDataProvider {
             FastPairManageAccountDeviceRequestParcel requestParcel =
                     new FastPairManageAccountDeviceRequestParcel();
             requestParcel.account = account;
-            requestParcel.requestType = FastPairDataProviderBase.MANAGE_REQUEST_ADD;
+            requestParcel.requestType = FastPairDataProviderService.MANAGE_REQUEST_ADD;
             requestParcel.accountKeyDeviceMetadata =
                     Utils.convertToFastPairAccountKeyDeviceMetadata(uploadInfo);
             mProxyFastPairDataProvider.manageFastPairAccountDevice(requestParcel);
@@ -157,23 +157,23 @@ public class FastPairDataProvider {
      * Loads FastPair devices for a list of accountKeys of a given account.
      *
      * @param account The account of the FastPair devices.
-     * @param accountKeys The allow list of FastPair devices if it is not empty. Otherwise, the
-     *                    function returns accountKeys of all FastPair devices under the account,
-     *                    without detailed fields.
+     * @param deviceAccountKeys The allow list of FastPair devices if it is not empty. Otherwise,
+     *                    the function returns accountKeys of all FastPair devices under the
+     *                    account, without detailed fields.
      *
      * @throws IllegalStateException If ProxyFastPairDataProvider is not available.
      */
     public List<Data.FastPairDeviceWithAccountKey> loadFastPairDeviceWithAccountKey(
-            Account account, List<byte[]> accountKeys) {
+            Account account, List<byte[]> deviceAccountKeys) {
         if (mProxyFastPairDataProvider != null) {
             FastPairAccountDevicesMetadataRequestParcel requestParcel =
                     new FastPairAccountDevicesMetadataRequestParcel();
             requestParcel.account = account;
-            requestParcel.accountKeys = new ByteArrayParcel[accountKeys.size()];
+            requestParcel.deviceAccountKeys = new ByteArrayParcel[deviceAccountKeys.size()];
             int i = 0;
-            for (byte[] accountKey : accountKeys) {
-                requestParcel.accountKeys[i] = new ByteArrayParcel();
-                requestParcel.accountKeys[i].byteArray = accountKey;
+            for (byte[] deviceAccountKey : deviceAccountKeys) {
+                requestParcel.deviceAccountKeys[i] = new ByteArrayParcel();
+                requestParcel.deviceAccountKeys[i].byteArray = deviceAccountKey;
                 i = i + 1;
             }
             return Utils.convertToFastPairDevicesWithAccountKey(

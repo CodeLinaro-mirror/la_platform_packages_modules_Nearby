@@ -96,7 +96,7 @@ public class ScanRequestTest {
         ScanRequest request = new ScanRequest.Builder()
                 .setScanType(SCAN_TYPE_NEARBY_SHARE)
                 .setScanMode(SCAN_MODE_BALANCED)
-                .setEnableBle(true)
+                .setBleEnabled(true)
                 .setWorkSource(workSource)
                 .build();
 
@@ -125,7 +125,7 @@ public class ScanRequestTest {
                 .setScanType(SCAN_TYPE_FAST_PAIR)
                 .build();
 
-        assertThat(request.isEnableBle()).isTrue();
+        assertThat(request.isBleEnabled()).isTrue();
     }
 
     @Test
@@ -173,11 +173,10 @@ public class ScanRequestTest {
         final byte[] encryptedMetadata = new byte[]{1, 2, 3, 4, 5};
         final byte[] metadataEncryptionKeyTag = new byte[]{1, 1, 3, 4, 5};
 
-        PublicCredential credential = new PublicCredential.Builder(secretId, authenticityKey)
+        PublicCredential credential = new PublicCredential.Builder(
+                secretId, authenticityKey, publicKey, encryptedMetadata, metadataEncryptionKeyTag)
                 .setIdentityType(IDENTITY_TYPE_PRIVATE)
-                .setEncryptedMetadata(encryptedMetadata)
-                .setPublicKey(publicKey)
-                .setEncryptedMetadataKeyTag(metadataEncryptionKeyTag).build();
+                .build();
 
         final int rssi = -40;
         final int action = 123;
